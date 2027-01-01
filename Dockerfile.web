@@ -1,0 +1,10 @@
+FROM python:3.11-slim
+WORKDIR /app
+COPY requirements-web.txt .
+RUN pip install --no-cache-dir -r requirements-web.txt
+COPY core.py personality.txt web_app.py ./
+RUN useradd -m -u 1000 genesis && chown -R genesis /app
+USER genesis
+ENV HF_HOME=/home/genesis/.cache/huggingface
+EXPOSE 7860
+CMD ["python","web_app.py"]
