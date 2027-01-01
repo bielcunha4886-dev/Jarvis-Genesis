@@ -2,29 +2,101 @@ name: Testar JARVIS Genesis
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
 
 permissions:
   contents: read
 
 jobs:
   teste-windows:
+    name: JARVIS Genesis - Windows
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+
+    env:
+      PYTHONUTF8: "1"
+      PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
 
     steps:
-      - name: Obter arquivos
+      - name: Baixar codigo do repositorio
         uses: actions/checkout@v4
 
-      - name: Preparar Python
+      - name: Configurar Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: "3.12"
+
+      - name: Identificar versao do projeto
+        run: |
+          git log -1 --oneline
+          python --version
+          python -m pip --version
+
+      - name: Verificar arquivos essenciais
+        shell: pwsh
+        run: |
+          $files = @(
+            "core.py",
+            "requirements-runtime.txt"
+          )
+
+          foreach ($file in $files) {
+            if (-not (Test-Path $file)) {
+              throw "Arquivo ausente: $file"
+            }
+
+            Write-Host "Arquivo encontrado: $file"
+          }
+
+      - name: Atualizar ferramentas Python
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
 
       - name: Instalar dependencias
-        run: python -m pip install -r requirements-runtime.txt
+        run: |
+          python -m pip install -r requirements-runtime.txt
 
-      - name: Verificar codigo
-        run: python -m compileall .
+      - name: Verificar dependencias
+        run: |
+          python -m pip check
 
-      - name: Testar JARVIS
-        run: python -m unittest discover -v
+      - name: Verificar sintaxe do codigo
+        run: |
+          python -m compileall -q .
+
+      - name: Verificar importacao do Core
+        run: |
+          python -c "import core; print('Core importado com sucesso')"
+
+      - name: Executar testes do JARVIS
+        shell: pwsh
+        run: |
+          python -m unittest discover -v 2>&1 |
+            Tee-Object -FilePath resultado-testes.txt
+
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+      - name: Salvar relatorio de testes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-jarvis-windows
+          path: resultado-testes.txt
+          if-no-files-found: warn
+
+      - name: Confirmar sucesso
+        if: success()
+        run: |
+          Write-Host "JARVIS GENESIS: TESTES APROVADOS"
+
+      - name: Informar falha
+        if: failure()
+        run: |
+          Write-Host "JARVIS GENESIS: FALHA DETECTADA"
+          Write-Host "Consulte os registros da etapa que falhou."
