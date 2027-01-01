@@ -1,0 +1,10 @@
+test_memory (test_core.Tests.test_memory) ... ok
+test_profiles (test_core.Tests.test_profiles) ... ok
+test_cached_download (test_setup.SetupTests.test_cached_download) ... ok
+test_digest (test_setup.SetupTests.test_digest) ... ok
+test_zip (test_setup.SetupTests.test_zip) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.077s
+
+OK
